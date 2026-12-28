@@ -64,6 +64,20 @@ namespace CrusaderWars.twbattle
             return lastBattle;
         }
 
+        /// <summary>File name of the active CK3 mod with the multiplayer files, or null. It can have any name, for example a Workshop copy.</summary>
+        public static string? FindMod()
+        {
+            try
+            {
+                return LandedTitles.FindModWithFile(ResultFile);
+            }
+            catch (Exception ex)
+            {
+                Program.Logger.Debug($"Could not look for the multiplayer files in the active CK3 mods: {ex.Message}");
+                return null;
+            }
+        }
+
         /// <summary>
         /// Puts the mod's empty file back if the app was closed before it could do so. Has to run before CK3 starts,
         /// or CK3's checksum differs from the other player's.

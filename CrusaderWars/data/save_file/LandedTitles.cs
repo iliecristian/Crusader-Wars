@@ -35,6 +35,23 @@ namespace CrusaderWars.data.save_file
                 .FirstOrDefault(File.Exists);
         }
 
+        /// <summary>File name of the active CK3 mod that has the file (like "crusader_conflicts.mod"), or null if none of them has it.</summary>
+        internal static string? FindModWithFile(string file)
+        {
+            string? path = FindModFile(file);
+            if (path == null) return null;
+
+            string folder = path.Substring(0, path.Length - file.Length).TrimEnd('\\');
+            string modsFolder = Regex.Replace(Properties.Settings.Default.VAR_log_ck3, @"console_history.txt", "mod");
+            return EnabledMods.FirstOrDefault(mod =>
+            {
+                string modFile = Path.Combine(modsFolder, mod);
+                if (!File.Exists(modFile)) return false;
+                string modFolder = Regex.Match(File.ReadAllText(modFile), @"^path=""([^""]+)""", RegexOptions.Multiline).Groups[1].Value;
+                return modFolder != "" && folder.EndsWith(modFolder.Replace('/', '\\').TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+            });
+        }
+
         static void ReadEnabledMods()
         {
             string ck3_mods_folder_path = Properties.Settings.Default.VAR_log_ck3;

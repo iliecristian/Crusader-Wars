@@ -2174,7 +2174,8 @@ namespace CrusaderWars
                             }
 
                             // Check for base mod
-                            bool isBaseModEnabled = enabledMods.Contains("crusader_conflicts.mod") || enabledMods.Contains("ugc_3612451961.mod");
+                            string? multiplayerMod = MultiplayerBattle.FindMod();
+                            bool isBaseModEnabled = enabledMods.Contains("crusader_conflicts.mod") || enabledMods.Contains("ugc_3612451961.mod") || multiplayerMod != null;
                             if (!isBaseModEnabled)
                             {
                                 Program.Logger.Debug("Crusader Conflicts mod (local or steam) not found in enabled_mods in dlc_load.json.");
@@ -2380,7 +2381,8 @@ namespace CrusaderWars
 
                                     int mainModIndex = enabledModsList.FindLastIndex(m =>
                                         m.Equals(mainModLocal, StringComparison.OrdinalIgnoreCase) ||
-                                        m.Equals(mainModSteam, StringComparison.OrdinalIgnoreCase));
+                                        m.Equals(mainModSteam, StringComparison.OrdinalIgnoreCase) ||
+                                        m.Equals(multiplayerMod, StringComparison.OrdinalIgnoreCase));
 
                                     bool loadOrderCorrect = true;
                                     string expectedOrderMessage = "";
