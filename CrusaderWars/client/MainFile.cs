@@ -2849,6 +2849,8 @@ namespace CrusaderWars
                         throw new IOException("Timed out waiting for CK3 to finish writing the save file. The file may be locked or corrupted.");
                     }
 
+                    if (MultiplayerBattle.IsActive) await MultiplayerBattle.CheckFileLoading(token);
+
                     if (ModOptions.CloseCK3DuringBattle())
                     {
                         Games.CloseCrusaderKingsProcess();
@@ -3492,7 +3494,7 @@ namespace CrusaderWars
                 {
                     Program.Logger.Debug("CK3 process not found. Starting CK3.");
                     MultiplayerBattle.RemoveOldResult();
-                    string arguments = ModOptions.StartCK3InDebugMode() ? "-debug_mode -suppress_error_log" : "";
+                    string arguments = ModOptions.IsMultiplayerModeEnabled() ? "-filewatcher" : ""; // CK3 then loads changed files while it is running
                     Process.Start(new ProcessStartInfo(Properties.Settings.Default.VAR_ck3_path, arguments) { UseShellExecute = true });
                 }
                 else
