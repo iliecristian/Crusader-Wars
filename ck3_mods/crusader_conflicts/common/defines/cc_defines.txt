@@ -1,0 +1,17 @@
+﻿# Only the values Crusader Conflicts changes on purpose. Everything else comes from CK3's own files, so don't add
+# a full copy of 00_defines.txt here: it would replace the game's current file with an outdated one.
+# The file name has to come after CK3's 00_defines.txt, or the game's values win.
+
+NCombat = {
+	WAR_ATTACKER_COMBAT_MAX_SCORE = 80				# The maximum amount of warscore gained from a single battle by the war attacker. CK3: 50
+	WAR_DEFENDER_COMBAT_MAX_SCORE = 80				# The maximum amount of warscore gained from a single battle by the war defender. CK3: 50
+}
+
+NArmy = {
+	REGIMENT_MONTHLY_REINFORCE_SPEED = 0.017		# Monthly reinforcement percentage of unraised chunks [0-1]. CK3: 0.03
+	REGIMENT_MONTHLY_MAA_REINFORCE_SPEED = 0.05		# Monthly reinforcement percentage of unraised MAA chunks [0-1]. CK3: 0.1
+}
+
+NWar = {
+	MAX_ATTACKER_BATTLES_WAR_SCORE = 80				# How much war score is it possible for the attacker to get from battles. Can be overridden by CB. CK3: 50
+}

@@ -1,0 +1,1 @@
+﻿# No settings here on purpose. This file replaces cc_defines.txt of Crusader Conflicts, so its values don't apply to A Game of Thrones.
