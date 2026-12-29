@@ -87,8 +87,15 @@ namespace CrusaderWars.client
         }
 
 
+        public static bool IsMultiplayerModeEnabled()
+        {
+            return optionsValuesCollection.TryGetValue("MultiplayerMode", out var value) && value == "Enabled";
+        }
+
         public static bool CloseCK3DuringBattle()
         {
+            if (twbattle.MultiplayerBattle.IsActive) return false;
+
             switch (optionsValuesCollection["CloseCK3"])
             {
                 case "Disabled":

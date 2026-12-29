@@ -1876,4 +1876,26 @@ Erreur : {1}</value>
     <value>Pourcentage de chances qu'une bataille de franchissement de rivière se produise lorsqu'une bataille a lieu dans une province de franchissement de rivière.
 0 désactive les batailles de franchissement de rivière, 100 utilise toujours une carte de bataille de franchissement de rivière.</value>
   </data>
+  <data name="MultiplayerApplyingResult" xml:space="preserve">
+    <value>Bataille terminée ! CK3 applique le résultat. Gardez le jeu ouvert.</value>
+  </data>
+  <data name="MultiplayerBattleComplete" xml:space="preserve">
+    <value>Bataille terminée ! Le résultat est dans votre partie CK3. En attente de la prochaine bataille...</value>
+  </data>
+  <data name="MultiplayerBattleCancelled" xml:space="preserve">
+    <value>La bataille a été annulée dans CK3, son résultat n'est donc pas appliqué.</value>
+  </data>
+  <data name="MultiplayerCK3Closed" xml:space="preserve">
+    <value>CK3 a été fermé. Hébergez la sauvegarde 'cc_mp_battle' ou rejoignez à nouveau la partie, et le résultat sera appliqué.</value>
+  </data>
+  <data name="MultiplayerNoFileLoading" xml:space="preserve">
+    <value>CK3 ne charge pas les fichiers modifiés et ne pourrait donc pas recevoir le résultat de la bataille. Activez le « Mode multijoueur » dans les options et lancez CK3 avec cette application. Vous pouvez annuler la bataille dans CK3.</value>
+  </data>
+  <data name="LabelMultiplayerMode" xml:space="preserve">
+    <value>Mode multijoueur :</value>
+  </data>
+  <data name="TooltipMultiplayerMode" xml:space="preserve">
+    <value>Activez cette option si vous jouez à CK3 avec un autre joueur. CK3 charge alors le résultat d'une bataille pendant la partie (option de lancement -filewatcher).
+L'autre joueur a aussi besoin de -filewatcher ou du mode débogage de CK3. Désactivez-la pour le mode solo. Redémarrez CK3 après un changement.</value>
+  </data>
 </root>

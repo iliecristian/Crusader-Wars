@@ -1876,4 +1876,26 @@ Błąd: {1}</value>
     <value>Procentowa szansa, że bitwa na przeprawie rzecznej wystąpi, gdy bitwa odbywa się w prowincji przeprawy rzecznej.
 0 wyłącza bitwy na przeprawach rzecznych, 100 zawsze używa mapy bitwy na przeprawie rzecznej.</value>
   </data>
+  <data name="MultiplayerApplyingResult" xml:space="preserve">
+    <value>Bitwa zakończona! CK3 wprowadza wynik. Nie zamykaj gry.</value>
+  </data>
+  <data name="MultiplayerBattleComplete" xml:space="preserve">
+    <value>Bitwa zakończona! Wynik jest już w twojej grze CK3. Oczekiwanie na następną bitwę...</value>
+  </data>
+  <data name="MultiplayerBattleCancelled" xml:space="preserve">
+    <value>Bitwa została anulowana w CK3, więc jej wynik nie zostanie wprowadzony.</value>
+  </data>
+  <data name="MultiplayerCK3Closed" xml:space="preserve">
+    <value>CK3 zostało zamknięte. Załóż grę z zapisu 'cc_mp_battle' lub dołącz do gry ponownie, a wynik zostanie wprowadzony.</value>
+  </data>
+  <data name="MultiplayerNoFileLoading" xml:space="preserve">
+    <value>CK3 nie wczytuje zmienionych plików, więc nie mogłoby otrzymać wyniku bitwy. Włącz „Tryb wieloosobowy” w opcjach i uruchom CK3 za pomocą tej aplikacji. Bitwę możesz anulować w CK3.</value>
+  </data>
+  <data name="LabelMultiplayerMode" xml:space="preserve">
+    <value>Tryb wieloosobowy:</value>
+  </data>
+  <data name="TooltipMultiplayerMode" xml:space="preserve">
+    <value>Włącz, jeśli grasz w CK3 z innym graczem. CK3 wczytuje wtedy wynik bitwy w trakcie gry (opcja uruchamiania -filewatcher).
+Drugi gracz też potrzebuje -filewatcher albo trybu debugowania CK3. Wyłącz w grze jednoosobowej. Po zmianie uruchom CK3 ponownie.</value>
+  </data>
 </root>

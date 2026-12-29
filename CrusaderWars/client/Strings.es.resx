@@ -1876,4 +1876,26 @@ Error: {1}</value>
     <value>Porcentaje de probabilidad de que ocurra una batalla de cruce de río cuando una batalla tiene lugar en una provincia de cruce de río.
 0 desactiva las batallas de cruce de río, 100 siempre usa un mapa de batalla de cruce de río.</value>
   </data>
+  <data name="MultiplayerApplyingResult" xml:space="preserve">
+    <value>¡Batalla terminada! CK3 está aplicando el resultado. Mantén el juego abierto.</value>
+  </data>
+  <data name="MultiplayerBattleComplete" xml:space="preserve">
+    <value>¡Batalla terminada! El resultado ya está en tu partida de CK3. Esperando la próxima batalla...</value>
+  </data>
+  <data name="MultiplayerBattleCancelled" xml:space="preserve">
+    <value>La batalla se canceló en CK3, así que su resultado no se aplica.</value>
+  </data>
+  <data name="MultiplayerCK3Closed" xml:space="preserve">
+    <value>CK3 se cerró. Aloja la partida guardada 'cc_mp_battle' o vuelve a unirte a la partida, y el resultado se aplicará.</value>
+  </data>
+  <data name="MultiplayerNoFileLoading" xml:space="preserve">
+    <value>CK3 no carga los archivos modificados, así que no podría recibir el resultado de la batalla. Activa el «Modo multijugador» en las opciones e inicia CK3 con esta aplicación. Puedes cancelar la batalla en CK3.</value>
+  </data>
+  <data name="LabelMultiplayerMode" xml:space="preserve">
+    <value>Modo multijugador:</value>
+  </data>
+  <data name="TooltipMultiplayerMode" xml:space="preserve">
+    <value>Actívalo si juegas a CK3 con otro jugador. CK3 carga entonces el resultado de una batalla con la partida en marcha (opción de inicio -filewatcher).
+El otro jugador también necesita -filewatcher o el modo de depuración de CK3. Desactívalo para un jugador. Reinicia CK3 después de cambiarlo.</value>
+  </data>
 </root>

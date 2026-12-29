@@ -61,6 +61,8 @@
             this.OptionSelection_ShowPostBattleReport = new System.Windows.Forms.ComboBox();
             this.label_OptInPreReleases = new System.Windows.Forms.Label();
             this.OptionSelection_OptInPreReleases = new System.Windows.Forms.ComboBox();
+            this.label_MultiplayerMode = new System.Windows.Forms.Label();
+            this.OptionSelection_MultiplayerMode = new System.Windows.Forms.ComboBox();
             this.General_ToopTip = new System.Windows.Forms.ToolTip(this.components);
             this.tableLayoutPanel1.SuspendLayout();
             this.SuspendLayout();
@@ -99,13 +101,15 @@
             this.tableLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Top;
             this.tableLayoutPanel1.Location = new System.Drawing.Point(0, 0);
             this.tableLayoutPanel1.Name = "tableLayoutPanel1";
-            this.tableLayoutPanel1.RowCount = 15;
+            this.tableLayoutPanel1.RowCount = 16;
             this.tableLayoutPanel1.Controls.Add(this.label_HybridCulturePopup, 0, 12);
             this.tableLayoutPanel1.Controls.Add(this.OptionSelection_HybridCulturePopup, 1, 12);
             this.tableLayoutPanel1.Controls.Add(this.label_CoastalBattleFrequency, 0, 13);
             this.tableLayoutPanel1.Controls.Add(this.OptionSelection_CoastalBattleFrequency, 1, 13);
             this.tableLayoutPanel1.Controls.Add(this.label_RiverCrossingBattleFrequency, 0, 14);
             this.tableLayoutPanel1.Controls.Add(this.OptionSelection_RiverCrossingBattleFrequency, 1, 14);
+            this.tableLayoutPanel1.Controls.Add(this.label_MultiplayerMode, 0, 15);
+            this.tableLayoutPanel1.Controls.Add(this.OptionSelection_MultiplayerMode, 1, 15);
             this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 10F));
             // 15 rows at ~32px each (the sibling row pattern) so the two new frequency
             // rows are not cramped; AutoSize still trims the panel to its content at runtime.
@@ -564,6 +568,36 @@ this.General_ToopTip.SetToolTip(this.OptionSelection_RiverCrossingBattleFrequenc
             this.OptionSelection_HybridCulturePopup.TabIndex = 23;
             this.General_ToopTip.SetToolTip(this.OptionSelection_HybridCulturePopup, LocalizationService.GetString("TooltipHybridCulturePopup"));
             //
+            // label_MultiplayerMode
+            //
+            this.label_MultiplayerMode.AutoSize = true;
+            this.label_MultiplayerMode.Font = new System.Drawing.Font("Paradox King Script", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.label_MultiplayerMode.ForeColor = System.Drawing.Color.White;
+            this.label_MultiplayerMode.Location = new System.Drawing.Point(3, 352);
+            this.label_MultiplayerMode.Name = "label_MultiplayerMode";
+            this.label_MultiplayerMode.Size = new System.Drawing.Size(250, 19);
+            this.label_MultiplayerMode.TabIndex = 22;
+            this.label_MultiplayerMode.Text = LocalizationService.GetString("LabelMultiplayerMode");
+            //
+            // OptionSelection_MultiplayerMode
+            //
+            this.OptionSelection_MultiplayerMode.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
+            | System.Windows.Forms.AnchorStyles.Left)
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.OptionSelection_MultiplayerMode.BackColor = System.Drawing.Color.White;
+            this.OptionSelection_MultiplayerMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.OptionSelection_MultiplayerMode.Font = new System.Drawing.Font("Paradox King Script", 11.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.OptionSelection_MultiplayerMode.FormattingEnabled = true;
+            this.OptionSelection_MultiplayerMode.Items.AddRange(new object[] {
+            "Enabled",
+            "Disabled"});
+            this.OptionSelection_MultiplayerMode.SelectedIndex = 1;
+            this.OptionSelection_MultiplayerMode.Location = new System.Drawing.Point(360, 451);
+            this.OptionSelection_MultiplayerMode.Name = "OptionSelection_MultiplayerMode";
+            this.OptionSelection_MultiplayerMode.Size = new System.Drawing.Size(181, 26);
+            this.OptionSelection_MultiplayerMode.TabIndex = 29;
+            this.General_ToopTip.SetToolTip(this.OptionSelection_MultiplayerMode, LocalizationService.GetString("TooltipMultiplayerMode"));
+            //
             // General_ToopTip
             //
             this.General_ToopTip.AutoPopDelay = 1000000;
@@ -621,5 +655,7 @@ private System.Windows.Forms.ComboBox OptionSelection_HybridCulturePopup;
         private System.Windows.Forms.ComboBox OptionSelection_CoastalBattleFrequency;
         private System.Windows.Forms.Label label_RiverCrossingBattleFrequency;
         private System.Windows.Forms.ComboBox OptionSelection_RiverCrossingBattleFrequency;
+        private System.Windows.Forms.Label label_MultiplayerMode;
+        private System.Windows.Forms.ComboBox OptionSelection_MultiplayerMode;
     }
 }

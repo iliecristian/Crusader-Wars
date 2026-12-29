@@ -23,6 +23,35 @@ namespace CrusaderWars.data.save_file
             ReadModsLandedTitles(attacker_armies, defender_armies);
             ReadDefaultCK3LandedTitles(attacker_armies, defender_armies);
         }
+        /// <summary>Path of a file in the active CK3 mods, or null if none of them has it.</summary>
+        internal static string? FindModFile(string file)
+        {
+            EnabledMods_Folders_Paths.Clear();
+            ReadEnabledMods();
+            ReadEachModPath();
+            return EnabledMods_Folders_Paths
+                .SelectMany(folder => new[] { folder, "Z:" + folder }) // On Linux, CK3's launcher writes paths without a drive
+                .Select(folder => Path.Combine(folder, file))
+                .FirstOrDefault(File.Exists);
+        }
+
+        /// <summary>File name of the active CK3 mod that has the file (like "crusader_conflicts.mod"), or null if none of them has it.</summary>
+        internal static string? FindModWithFile(string file)
+        {
+            string? path = FindModFile(file);
+            if (path == null) return null;
+
+            string folder = path.Substring(0, path.Length - file.Length).TrimEnd('\\');
+            string modsFolder = Regex.Replace(Properties.Settings.Default.VAR_log_ck3, @"console_history.txt", "mod");
+            return EnabledMods.FirstOrDefault(mod =>
+            {
+                string modFile = Path.Combine(modsFolder, mod);
+                if (!File.Exists(modFile)) return false;
+                string modFolder = Regex.Match(File.ReadAllText(modFile), @"^path=""([^""]+)""", RegexOptions.Multiline).Groups[1].Value;
+                return modFolder != "" && folder.EndsWith(modFolder.Replace('/', '\\').TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+            });
+        }
+
         static void ReadEnabledMods()
         {
             string ck3_mods_folder_path = Properties.Settings.Default.VAR_log_ck3;

@@ -1431,7 +1431,7 @@ window = {
 					size = { 30 30 }
 					tooltip = cc_bw_options_button
 
-					onclick = "[ExecuteConsoleCommand('gui.createwidget gui/custom_gui/cc_options.gui cc_options')]"
+					onclick = "[GetVariableSystem.Set( 'cc_options_open', 'yes' )]"
 					onclick = "[GetVariableSystem.Set( 'cc_op_tabs', 'prefs' )]"
 				}
 

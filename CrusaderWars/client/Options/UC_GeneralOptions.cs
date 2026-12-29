@@ -46,6 +46,7 @@ namespace CrusaderWars.client
         public string GetShowPostBattleReport() => OptionSelection_ShowPostBattleReport.SelectedItem?.ToString() ?? "Enabled";
         [SupportedOSPlatform("windows")]
         public string GetSendAnonymousTelemetry() => OptionSelection_SendTelemetry.SelectedItem?.ToString() ?? "Enabled";
+        public string GetMultiplayerMode() => OptionSelection_MultiplayerMode.SelectedItem?.ToString() ?? "Disabled";
         public string GetHybridCulturePopup() => OptionSelection_HybridCulturePopup.SelectedItem?.ToString() ?? "Disabled";
 
         public string GetCoastalBattleFrequency() => OptionSelection_CoastalBattleFrequency.SelectedItem?.ToString() ?? "30";
@@ -78,6 +79,7 @@ namespace CrusaderWars.client
             label_HybridCulturePopup.Text = LocalizationService.GetString("LabelHybridCulturePopup");
             label_CoastalBattleFrequency.Text = LocalizationService.GetString("LabelCoastalBattleFrequency");
             label_RiverCrossingBattleFrequency.Text = LocalizationService.GetString("LabelRiverCrossingBattleFrequency");
+            label_MultiplayerMode.Text = LocalizationService.GetString("LabelMultiplayerMode");
 
             General_ToopTip.SetToolTip(OptionSelection_CloseCK3, LocalizationService.GetString("TooltipCloseCK3"));
             General_ToopTip.SetToolTip(OptionSelection_CloseAttila, LocalizationService.GetString("TooltipCloseTotalWarGame"));
@@ -94,10 +96,12 @@ namespace CrusaderWars.client
             General_ToopTip.SetToolTip(OptionSelection_HybridCulturePopup, LocalizationService.GetString("TooltipHybridCulturePopup"));
             General_ToopTip.SetToolTip(OptionSelection_CoastalBattleFrequency, LocalizationService.GetString("TooltipCoastalBattleFrequency"));
             General_ToopTip.SetToolTip(OptionSelection_RiverCrossingBattleFrequency, LocalizationService.GetString("TooltipRiverCrossingBattleFrequency"));
+            General_ToopTip.SetToolTip(OptionSelection_MultiplayerMode, LocalizationService.GetString("TooltipMultiplayerMode"));
         }
 
         // Methods to set values of controls
         public void SetCloseCK3(string value) { OptionSelection_CloseCK3.SelectedItem = value; }
+        public void SetMultiplayerMode(string value) { OptionSelection_MultiplayerMode.SelectedItem = value; if (OptionSelection_MultiplayerMode.SelectedItem == null) OptionSelection_MultiplayerMode.SelectedIndex = 1; }
         public void SetCloseAttila(string value) { OptionSelection_CloseAttila.SelectedItem = value; }
         // "Close Total War game after battle" shares the same dropdown as the legacy CloseAttila option.
         public void SetCloseTotalWarGame(string value) { SetCloseAttila(value); }

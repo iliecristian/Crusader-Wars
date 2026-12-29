@@ -1876,4 +1876,26 @@ Erro: {1}</value>
     <value>Porcentagem de chance de uma batalha de travessia de rio ocorrer quando uma batalha acontece em uma província de travessia de rio.
 0 desativa batalhas de travessia de rio, 100 sempre usa um mapa de batalha de travessia de rio.</value>
   </data>
+  <data name="MultiplayerApplyingResult" xml:space="preserve">
+    <value>Batalha concluída! O CK3 está aplicando o resultado. Mantenha o jogo aberto.</value>
+  </data>
+  <data name="MultiplayerBattleComplete" xml:space="preserve">
+    <value>Batalha concluída! O resultado já está no seu jogo do CK3. Aguardando a próxima batalha...</value>
+  </data>
+  <data name="MultiplayerBattleCancelled" xml:space="preserve">
+    <value>A batalha foi cancelada no CK3, por isso o resultado não será aplicado.</value>
+  </data>
+  <data name="MultiplayerCK3Closed" xml:space="preserve">
+    <value>O CK3 foi fechado. Hospede o jogo salvo 'cc_mp_battle' ou entre no jogo novamente, e o resultado será aplicado.</value>
+  </data>
+  <data name="MultiplayerNoFileLoading" xml:space="preserve">
+    <value>O CK3 não carrega arquivos alterados e, por isso, não poderia receber o resultado da batalha. Ative o "Modo multijogador" nas opções e inicie o CK3 com este aplicativo. Você pode cancelar a batalha no CK3.</value>
+  </data>
+  <data name="LabelMultiplayerMode" xml:space="preserve">
+    <value>Modo multijogador:</value>
+  </data>
+  <data name="TooltipMultiplayerMode" xml:space="preserve">
+    <value>Ative se você joga CK3 com outro jogador. O CK3 então carrega o resultado de uma batalha com o jogo em andamento (opção de inicialização -filewatcher).
+O outro jogador também precisa de -filewatcher ou do modo de depuração do CK3. Desative para um jogador. Reinicie o CK3 após a alteração.</value>
+  </data>
 </root>

@@ -1876,4 +1876,26 @@ Error: {1}</value>
     <value>Percentage chance that a river crossing battle occurs when a battle takes place in a river crossing province.
 0 disables river crossing battles, 100 always uses a river crossing battle map.</value>
   </data>
+  <data name="MultiplayerApplyingResult" xml:space="preserve">
+    <value>Battle complete! CK3 is applying the result. Keep the game open.</value>
+  </data>
+  <data name="MultiplayerBattleComplete" xml:space="preserve">
+    <value>Battle complete! The result is in your CK3 game. Waiting for the next battle...</value>
+  </data>
+  <data name="MultiplayerBattleCancelled" xml:space="preserve">
+    <value>The battle was cancelled in CK3, so its result is not applied.</value>
+  </data>
+  <data name="MultiplayerCK3Closed" xml:space="preserve">
+    <value>CK3 was closed. Host the save 'cc_mp_battle' or join the game again, and the result will be applied.</value>
+  </data>
+  <data name="MultiplayerNoFileLoading" xml:space="preserve">
+    <value>CK3 doesn't load changed files, so it could not receive the result of the battle. Enable "Multiplayer mode" in the options and start CK3 with this app. You can cancel the battle in CK3.</value>
+  </data>
+  <data name="LabelMultiplayerMode" xml:space="preserve">
+    <value>Multiplayer mode:</value>
+  </data>
+  <data name="TooltipMultiplayerMode" xml:space="preserve">
+    <value>Enable this if you play CK3 with another player. CK3 then loads the result of a battle while the game is running (start option -filewatcher).
+The other player needs -filewatcher or CK3's debug mode as well. Disable it for single-player. Restart CK3 after a change.</value>
+  </data>
 </root>
