@@ -2184,8 +2184,8 @@ namespace CrusaderWars.data.save_file
 
                     }
 
-                    // Regiments ID's Line
-                    if (isSearchStarted && line.Contains("\t\t\tregiments={"))
+                    // Regiments ID's Line. Deeper in the block there is another list, with the troops who are still on the way
+                    if (isSearchStarted && line.StartsWith("\t\t\tregiments={"))
                     {
                         MatchCollection regiments_ids = Regex.Matches(line, @"(\d+) ");
                         List<ArmyRegiment> army_regiments = new List<ArmyRegiment>();
