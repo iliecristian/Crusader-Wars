@@ -1,0 +1,22 @@
+﻿# Multiplayer sieges: see cc_mp_open_siege_result_effect in common/scripted_effects/cc_mp_effects.txt
+
+# For the commander of the siege, until CK3 has counted it. scope:cc_progress = days of progress
+cc_mp_siege_progress_modifier = {
+	icon = martial_positive
+	siege_morale_loss = 1
+	scale = {
+		value = scope:cc_progress
+		desc = cc_mp_siege_progress_modifier
+	}
+}
+
+# For the province of a holding that was not taken: the garrison shrinks to the men who survived.
+# scope:cc_garrison_share = the share of the building's garrison to take away
+cc_mp_siege_garrison_losses_modifier = {
+	icon = martial_negative
+	garrison_size = -1
+	scale = {
+		value = scope:cc_garrison_share
+		desc = cc_mp_siege_garrison_losses_modifier
+	}
+}

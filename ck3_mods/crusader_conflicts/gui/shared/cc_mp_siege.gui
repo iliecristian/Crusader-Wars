@@ -1,0 +1,416 @@
+﻿# The fight button for sieges in multiplayer, used in window_siege.gui. The buttons there are only for single-player.
+# Works like the button for field battles, see cc_mp_battle.gui. The differences:
+# - Script can't reach a siege, so it gets the province and the army that leads the siege.
+# - An army that fights a relief army has a field battle first, with the button in window_combat.gui.
+# - The app needs the daily progress, to work out how far the siege moves (common/scripted_guis/05_cc_multiplayer.txt).
+types CrusaderConflictsMultiplayerSiege
+{
+	type cc_mp_siege_button = button {
+		name = "cc_mp_siege_button"
+		visible = "[And3( GameIsMultiplayer, Not( SiegeWindow.GetSiege.IsAssaultInProgress ), Or( SiegeWindow.GetAttackerUnitItem.GetArmy.GetCommander.IsLocalPlayer, And( SiegeWindow.GetSiege.GetSiegingRealmCharacter.IsLocalPlayer, Or3( And( Or( GetVariableSystem.HasValue( 'cc_op_control', 'control2' ), GetPlayer.MakeScope.Var( 'cc_op_control_2' ).IsSet ), ObjectsEqual( SiegeWindow.GetAttackerUnitItem.GetArmy.GetCommander.GetCouncilTitle, 'Marshal' ) ), And( Or( GetVariableSystem.HasValue( 'cc_op_control', 'control3' ), GetPlayer.MakeScope.Var( 'cc_op_control_3' ).IsSet ), ObjectsEqual( SiegeWindow.GetAttackerUnitItem.GetArmy.GetCommander.GetDynasty, GetPlayer.GetDynasty ) ), And( Or( GetVariableSystem.HasValue( 'cc_op_control', 'control4' ), GetPlayer.MakeScope.Var( 'cc_op_control_4' ).IsSet ), SiegeWindow.GetAttackerUnitItem.GetArmy.GetCommander.IsValid ) ) ) ) )]"
+		enabled = "[And4( Not( Or( And( SiegeWindow.GetSiege.GetProvince.MakeScope.Var( 'cc_mp_garrison' ).IsSet, GetScriptedGui( 'cc_mp_siege_too_few' ).IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).AddScope( 'cc_province', SiegeWindow.GetSiege.GetProvince.MakeScope ).End ) ), And( Not( SiegeWindow.GetSiege.GetProvince.MakeScope.Var( 'cc_mp_garrison' ).IsSet ), Siege.IsBlockedByGarrison ) ) ), Or3( Siege.EnableAssaultButton, GreaterThan_float( Siege.GetProgress, '(float)25' ), GreaterThan_int32( SiegeWindow.GetSiegeMachinesCount, '(int32)0' ) ), Or( Not( IsManuallyPaused ), And( IsManuallyPaused, Or( Not( GameHasMultiplePlayers ), EqualTo_string( GetPausedBy, GetPlayer.GetHumanName ) ) ) ), GetScriptedGui( 'cc_mp_prepare_siege' ).IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).AddScope( 'cc_province', SiegeWindow.GetSiege.GetProvince.MakeScope ).AddScope( 'cc_army', SiegeWindow.GetAttackerUnitItem.GetArmy.MakeScope ).End ) )]"
+		tooltip = "[Localize( Select_CString( Not( Or3( Siege.EnableAssaultButton, GreaterThan_float( Siege.GetProgress, '(float)25' ), GreaterThan_int32( SiegeWindow.GetSiegeMachinesCount, '(int32)0' ) ) ), 'cc_siege_fight_button_disabled', Select_CString( GetGlobalVariable( 'cc_mp_fighter' ).IsSet, 'cc_mp_fight_busy', Select_CString( GetScriptedGui( 'cc_mp_siege_taken' ).IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).AddScope( 'cc_province', SiegeWindow.GetSiege.GetProvince.MakeScope ).End ), 'cc_mp_siege_taken', Select_CString( GetScriptedGui( 'cc_mp_siege_wait' ).IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).AddScope( 'cc_province', SiegeWindow.GetSiege.GetProvince.MakeScope ).End ), 'cc_mp_siege_wait', Select_CString( Not( GetScriptedGui( 'cc_mp_prepare_siege' ).IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).AddScope( 'cc_province', SiegeWindow.GetSiege.GetProvince.MakeScope ).AddScope( 'cc_army', SiegeWindow.GetAttackerUnitItem.GetArmy.MakeScope ).End ) ), 'cc_mp_siege_not_possible', Select_CString( Or( And( SiegeWindow.GetSiege.GetProvince.MakeScope.Var( 'cc_mp_garrison' ).IsSet, GetScriptedGui( 'cc_mp_siege_too_few' ).IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).AddScope( 'cc_province', SiegeWindow.GetSiege.GetProvince.MakeScope ).End ) ), And( Not( SiegeWindow.GetSiege.GetProvince.MakeScope.Var( 'cc_mp_garrison' ).IsSet ), Siege.IsBlockedByGarrison ) ), 'cc_mp_siege_too_few', Select_CString( And( IsManuallyPaused, Not( And( IsManuallyPaused, Or( Not( GameHasMultiplePlayers ), EqualTo_string( GetPausedBy, GetPlayer.GetHumanName ) ) ) ) ), 'cc_mp_fight_paused', 'cc_mp_siege_button' ) ) ) ) ) ) ) )]"
+		texture = "gfx/interface/icons/map_icons/combat_map_icon.dds"
+		size = { 50 50 }
+
+		onclick = "[PdxGuiTriggerAllAnimations( Select_CString( And( IsManuallyPaused, Or( Not( GameHasMultiplePlayers ), EqualTo_string( GetPausedBy, GetPlayer.GetHumanName ) ) ), 'cc_mp_siege_start', 'cc_mp_siege_pause' ) )]"
+
+		# Only the player who paused can unpause, so the fighter has to be the one who pauses.
+		state = {
+			name = cc_mp_siege_pause
+			duration = 1.5
+			on_start = "[OnPause]"
+			on_finish = "[PdxGuiTriggerAllAnimations( Select_CString( And( IsManuallyPaused, Or( Not( GameHasMultiplePlayers ), EqualTo_string( GetPausedBy, GetPlayer.GetHumanName ) ) ), 'cc_mp_siege_start', 'cc_mp_siege_stop' ) )]"
+		}
+
+		# The host has to answer first. cc_mp_fighter is this player only if nobody else was faster.
+		state = {
+			name = cc_mp_siege_start
+			duration = 1
+			on_start = "[GetScriptedGui( 'cc_mp_prepare_siege' ).Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).AddScope( 'cc_province', SiegeWindow.GetSiege.GetProvince.MakeScope ).AddScope( 'cc_army', SiegeWindow.GetAttackerUnitItem.GetArmy.MakeScope ).End )]"
+			on_finish = "[PdxGuiTriggerAllAnimations( Select_CString( And( GetGlobalVariable( 'cc_mp_fighter' ).IsSet, GetGlobalVariable( 'cc_mp_fighter' ).Char.IsLocalPlayer ), 'cc_mp_siege_export_clear', 'cc_mp_siege_start_slow' ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_start_slow
+			duration = 4
+			on_finish = "[PdxGuiTriggerAllAnimations( Select_CString( And( GetGlobalVariable( 'cc_mp_fighter' ).IsSet, GetGlobalVariable( 'cc_mp_fighter' ).Char.IsLocalPlayer ), 'cc_mp_siege_export_clear', 'cc_mp_siege_stop' ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_stop
+			duration = 0.01
+		}
+
+		# The app reads these lines from console_history.txt (DataSearch.cs). One command per state, because the console
+		# refuses a command while it still runs another one.
+		state = {
+			name = cc_mp_siege_export_clear
+			duration = 0.02
+			next = cc_mp_siege_export_year
+			on_finish = "[ExecuteConsoleCommand( 'Log.ClearAll' )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_year
+			duration = 0.02
+			next = cc_mp_siege_export_month
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'DateYear:', Localize( 'global_date_year' ) ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_month
+			duration = 0.02
+			next = cc_mp_siege_export_name
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'DateMonth:', Localize( 'global_date_month' ) ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_name
+			duration = 0.02
+			next = cc_mp_siege_export_left_realm
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'BattleName:Siege of ', SiegeWindow.GetSiege.GetProvince.GetName ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_left_realm
+			duration = 0.02
+			next = cc_mp_siege_export_right_realm
+			on_finish = "[ExecuteConsoleCommand( SiegeWindow.GetAttackerUnitItem.GetArmy.GetCommander.GetPrimaryTitle.GetName )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_right_realm
+			duration = 0.02
+			next = cc_mp_siege_export_player_id
+			on_finish = "[ExecuteConsoleCommand( SiegeWindow.GetSiege.GetProvince.GetHolding.GetHolder.GetPrimaryTitle.GetName )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_player_id
+			duration = 0.02
+			next = cc_mp_siege_export_player_culture
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'PlayerCharacter_ID:', UIntToString( GetPlayer.GetID ) ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_player_culture
+			duration = 0.02
+			next = cc_mp_siege_export_left_owner_id
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'PlayerCharacter_Culture:', UIntToString( GetPlayer.GetCulture.GetID ) ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_left_owner_id
+			duration = 0.02
+			next = cc_mp_siege_export_left_owner_culture
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'LeftSide_Owner_ID:', UIntToString( SiegeWindow.GetSiege.GetSiegingRealmCharacter.GetID ) ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_left_owner_culture
+			duration = 0.02
+			next = cc_mp_siege_export_right_owner_id
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'LeftSide_Owner_Culture:', UIntToString( SiegeWindow.GetSiege.GetSiegingRealmCharacter.GetCulture.GetID ) ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_right_owner_id
+			duration = 0.02
+			next = cc_mp_siege_export_right_owner_culture
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'RightSide_Owner_ID:', UIntToString( SiegeWindow.GetSiege.GetProvince.GetController.GetID ) ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_right_owner_culture
+			duration = 0.02
+			next = cc_mp_siege_export_left_divider
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'RightSide_Owner_Culture:', UIntToString( SiegeWindow.GetSiege.GetProvince.GetController.GetCulture.GetID ) ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_left_divider
+			duration = 0.02
+			next = cc_mp_siege_export_left_culture
+			on_finish = "[ExecuteConsoleCommand( Concatenate( '---------', 'Left-Side-Army---------' ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_left_culture
+			duration = 0.02
+			next = cc_mp_siege_export_left_martial
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'LeftSide_Commander_Culture:', SiegeWindow.GetAttackerUnitItem.GetArmy.GetCommander.GetCulture.GetName ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_left_martial
+			duration = 0.02
+			next = cc_mp_siege_export_left_prowess
+			on_finish = "[ExecuteConsoleCommand( SiegeWindow.GetAttackerUnitItem.GetArmy.GetCommander.GetCommanderAdvantageDesc )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_left_prowess
+			duration = 0.02
+			next = cc_mp_siege_export_left_rank
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'LeftSide_Prowess:', IntToString( SiegeWindow.GetAttackerUnitItem.GetArmy.GetCommander.GetProwess ) ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_left_rank
+			duration = 0.02
+			next = cc_mp_siege_export_left_knights
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'LeftSide_Rank:', IntToString( SiegeWindow.GetAttackerUnitItem.GetArmy.GetCommander.GetPrimaryTitle.GetTierFrame ) ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_left_knights
+			duration = 0.02
+			next = cc_mp_siege_export_left_knight_effectiveness
+			on_finish = "[ExecuteConsoleCommand( SiegeWindow.GetSiege.GetSiegingRealmCharacter.GetKnightBreakdown )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_left_knight_effectiveness
+			duration = 0.02
+			next = cc_mp_siege_export_right_divider
+			on_finish = "[ExecuteConsoleCommand( Select_CString( StringIsEmpty( SiegeWindow.GetSiege.GetSiegingRealmCharacter.GetKnightEffectivenessBreakdown ), 'x', SiegeWindow.GetSiege.GetSiegingRealmCharacter.GetKnightEffectivenessBreakdown ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_right_divider
+			duration = 0.02
+			next = cc_mp_siege_export_right_culture
+			on_finish = "[ExecuteConsoleCommand( Concatenate( '---------', 'Right-Side-Army---------' ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_right_culture
+			duration = 0.02
+			next = cc_mp_siege_export_right_martial
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'RightSide_Commander_Culture:', UIntToString( SiegeWindow.GetSiege.GetProvince.GetController.GetCulture.GetID ) ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_right_martial
+			duration = 0.02
+			next = cc_mp_siege_export_right_prowess
+			on_finish = "[ExecuteConsoleCommand( SiegeWindow.GetSiege.GetProvince.GetController.GetCommanderAdvantageDesc )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_right_prowess
+			duration = 0.02
+			next = cc_mp_siege_export_right_rank
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'RightSide_Prowess:', IntToString( SiegeWindow.GetSiege.GetProvince.GetController.GetProwess ) ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_right_rank
+			duration = 0.02
+			next = cc_mp_siege_export_garrison_size
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'RightSide_Rank:', IntToString( SiegeWindow.GetSiege.GetProvince.GetController.GetPrimaryTitle.GetTierFrame ) ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_garrison_size
+			duration = 0.02
+			next = cc_mp_siege_export_garrison_max
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'GarrisonSize:', IntToString( SiegeWindow.GetSiege.GetProvince.GetHolding.GetCurrentGarrisonSize ) ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_garrison_max
+			duration = 0.02
+			next = cc_mp_siege_export_garrison_left
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'GarrisonMax:', IntToString( SiegeWindow.GetSiege.GetProvince.GetHolding.GetMaxGarrisonSize ) ) )]"
+		}
+
+		# The survivors of the last assault. CK3 follows once a month
+		state = {
+			name = cc_mp_siege_export_garrison_left
+			duration = 0.02
+			next = cc_mp_siege_export_garrison_heritage
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'GarrisonLeft:', Select_CString( SiegeWindow.GetSiege.GetProvince.MakeScope.Var( 'cc_mp_garrison' ).IsSet, IntToString( FixedPointToInt( SiegeWindow.GetSiege.GetProvince.MakeScope.Var( 'cc_mp_garrison' ).GetValue ) ), 'none' ) ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_garrison_heritage
+			duration = 0.02
+			next = cc_mp_siege_export_garrison_culture
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'GarrisonHeritage:', SiegeWindow.GetSiege.GetProvince.GetCulture.GetHeritage.GetName ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_garrison_culture
+			duration = 0.02
+			next = cc_mp_siege_export_holding
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'GarrisonCulture:', SiegeWindow.GetSiege.GetProvince.GetCulture.GetName ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_holding
+			duration = 0.02
+			next = cc_mp_siege_export_disease
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'HoldingLevel:', SiegeWindow.GetSiege.GetProvince.GetHolding.GetPrimaryDistrictType.GetPrimaryBuildingType.GetKey ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_disease
+			duration = 0.02
+			next = cc_mp_siege_export_supplies
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'Diseases:', SiegeWindow.GetDiseaseStateTooltip ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_supplies
+			duration = 0.02
+			next = cc_mp_siege_export_walls
+			on_finish = "[ExecuteConsoleCommand( SiegeWindow.GetStarvationStateTooltip )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_walls
+			duration = 0.02
+			next = cc_mp_siege_export_walls_state
+			on_finish = "[ExecuteConsoleCommand( SiegeWindow.GetBreachStateTooltip )]"
+		}
+
+		# The same as a number: 1 = intact, 2 = small breach, 3 = large breach
+		state = {
+			name = cc_mp_siege_export_walls_state
+			duration = 0.02
+			next = cc_mp_siege_export_walls_left
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'WallsState:', IntToString( SiegeWindow.GetBreachStateFrame ) ) )]"
+		}
+
+		# What the last assault has left of the walls: 1 = small breach, 2 = large breach
+		state = {
+			name = cc_mp_siege_export_walls_left
+			duration = 0.02
+			next = cc_mp_siege_export_fort_level
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'WallsLeft:', Select_CString( SiegeWindow.GetSiege.GetProvince.MakeScope.Var( 'cc_mp_walls' ).IsSet, IntToString( FixedPointToInt( SiegeWindow.GetSiege.GetProvince.MakeScope.Var( 'cc_mp_walls' ).GetValue ) ), 'none' ) ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_fort_level
+			duration = 0.02
+			next = cc_mp_siege_export_daily_progress
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'FortLevel:', SiegeWindow.GetSiege.GetProvince.GetFortLevelTooltip ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_daily_progress
+			duration = 0.02
+			next = cc_mp_siege_export_completed_divider
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'SiegeDailyProgress:', IntToString( FixedPointToInt( Multiply_CFixedPoint( SiegeWindow.GetDailyProgress, '(CFixedPoint)1000' ) ) ) ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_completed_divider
+			duration = 0.02
+			next = cc_mp_siege_export_terrain
+			on_finish = "[ExecuteConsoleCommand( Concatenate( '---------', 'Completed---------' ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_terrain
+			duration = 0.02
+			next = cc_mp_siege_export_region
+			on_finish = "[ExecuteConsoleCommand( SiegeWindow.GetSiege.GetProvince.GetTerrain.GetName )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_region
+			duration = 0.02
+			next = cc_mp_siege_export_province
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'Region:', SiegeWindow.GetSiege.GetProvince.Custom( 'GetProvinceRegion' ) ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_province
+			duration = 0.02
+			next = cc_mp_siege_export_winter
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'ProvinceID:', SiegeWindow.GetSiege.GetProvince.GetName ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_winter
+			duration = 0.02
+			next = cc_mp_siege_export_style
+			on_finish = "[ExecuteConsoleCommand( SiegeWindow.GetSiege.GetProvince.GetWinterSeverityName )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_style
+			duration = 0.02
+			next = cc_mp_siege_export_left_id
+			on_finish = "[ExecuteConsoleCommand( SiegeWindow.GetSiege.GetProvince.GetCulture.GetBuildingGfxName )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_left_id
+			duration = 0.02
+			next = cc_mp_siege_export_right_id
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'LeftSide_ID:', UIntToString( SiegeWindow.GetAttackerUnitItem.GetArmy.GetCommander.GetID ) ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_right_id
+			duration = 0.02
+			next = cc_mp_siege_export_left_name
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'RightSide_ID:', UIntToString( SiegeWindow.GetSiege.GetProvince.GetController.GetID ) ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_left_name
+			duration = 0.02
+			next = cc_mp_siege_export_right_name
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'LeftSide_Name:', SiegeWindow.GetAttackerUnitItem.GetArmy.GetCommander.GetFullNameNoTooltip ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_right_name
+			duration = 0.02
+			next = cc_mp_siege_export_special_building
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'RightSide_Name:', SiegeWindow.GetSiege.GetProvince.GetController.GetFullNameNoTooltip ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_special_building
+			duration = 0.02
+			next = cc_mp_siege_export_modifiers_divider
+			on_finish = "[ExecuteConsoleCommand( Concatenate( 'SpecialBuilding:', SiegeWindow.GetSiege.GetProvince.GetHolding.GetSpecialDistrictType.GetPrimaryBuildingType.GetKey ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_modifiers_divider
+			duration = 0.02
+			next = cc_mp_siege_export_modifiers
+			on_finish = "[ExecuteConsoleCommand( Concatenate( '---------', 'Modifiers---------' ) )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_modifiers
+			duration = 0.02
+			next = cc_mp_siege_export_battle_type
+			on_finish = "[ExecuteConsoleCommand( SiegeWindow.GetDailyProgressTooltip )]"
+		}
+
+		state = {
+			name = cc_mp_siege_export_battle_type
+			duration = 0.02
+			next = cc_mp_siege_save
+			on_finish = "[ExecuteConsoleCommand( 'BattleType:SIEGE' )]"
+		}
+
+		# See cc_mp_save in cc_mp_battle.gui
+		state = {
+			name = cc_mp_siege_save
+			duration = 0.02
+			next = cc_mp_siege_stop
+			on_finish = "[OnPauseMenu]"
+			on_finish = "[PdxGuiTriggerAllAnimations( 'cc_mp_save_menu' )]"
+		}
+	}
+}

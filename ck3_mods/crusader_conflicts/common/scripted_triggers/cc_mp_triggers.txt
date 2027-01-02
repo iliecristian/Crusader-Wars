@@ -3,6 +3,7 @@
 # Root = the player who wants to fight. scope:cc_combat = the battle.
 cc_mp_can_fight_trigger = {
 	NOT = { has_global_variable = cc_mp_fighter } # one battle at a time
+	NOT = { scope:cc_combat.location = { has_variable = cc_mp_score_battle } } # see cc_mp_score_assault_effect
 	# Not any_side_participant: CK3 leaves that list empty in some battles.
 	scope:cc_combat.location = {
 		any_army_in_location = {
@@ -25,6 +26,66 @@ cc_mp_can_fight_trigger = {
 	}
 }
 
+# Root = the player who wants to fight. scope:cc_province = the besieged province, scope:cc_army = the army that leads the siege.
+cc_mp_can_fight_siege_trigger = {
+	NOT = { has_global_variable = cc_mp_fighter } # one battle at a time
+	scope:cc_army ?= {
+		is_army_in_siege = yes
+		is_army_in_combat = no # a relief army has to be beaten in a field battle first
+		exists = army_commander
+		OR = {
+			army_owner = root
+			army_commander = root
+		}
+	}
+	# Another player's castle needs PvP, and another player's army in the siege needs co-op. Both don't exist yet.
+	scope:cc_province ?= {
+		NOT = { has_variable = cc_mp_siege_result } # CK3 still has to apply the last battle
+		barony.barony_controller = { is_ai = yes }
+		NOT = {
+			any_army_in_location = {
+				is_army_in_siege = yes
+				army_owner = {
+					is_ai = no
+					NOT = { this = root }
+				}
+			}
+		}
+	}
+}
+
+# Scope = province, scope:cc_province = the same one. The army is still there, and CK3's siege still exists. During a field
+# battle both are true.
+cc_mp_siege_goes_on_trigger = {
+	exists = var:cc_mp_siege_leader
+	var:cc_mp_siege_leader = {
+		location = scope:cc_province
+		is_army_in_siege = yes
+	}
+}
+
+# Scope = province
+cc_mp_siege_commander_has_bonus_trigger = {
+	has_variable = cc_mp_siege_commander
+	var:cc_mp_siege_leader.army_commander ?= var:cc_mp_siege_commander
+}
+
+# Scope = province, scope:cc_province = the besieged one. No army is there or can get there within a day.
+cc_mp_is_quiet_province_trigger = {
+	NOT = { this = scope:cc_province }
+	is_sea_province = no
+	exists = barony
+	NOT = { has_variable = cc_mp_score_battle }
+	NOT = {
+		any_army_in_location = { always = yes }
+	}
+	NOT = {
+		any_neighboring_province = {
+			any_army_in_location = { is_army_in_siege = no }
+		}
+	}
+}
+
 # Scope = army. scope:cc_combat = the battle.
 cc_mp_is_in_battle_trigger = {
 	is_army_in_combat = yes
@@ -33,8 +94,16 @@ cc_mp_is_in_battle_trigger = {
 
 # Root = the player who loaded the result file. Every step runs once and in order, however often it arrives.
 cc_mp_is_next_step_trigger = {
-	exists = global_var:cc_mp_fighter
-	global_var:cc_mp_fighter = root
+	cc_mp_is_fighter_trigger = yes
 	global_var:cc_mp_battle = scope:cc_battle
 	cc_mp_next_step_value = scope:cc_step
+}
+
+# Root = a player. If the fighter's own character falls in the battle, they go on as the heir before all steps have arrived.
+cc_mp_is_fighter_trigger = {
+	exists = global_var:cc_mp_fighter
+	OR = {
+		global_var:cc_mp_fighter = root
+		global_var:cc_mp_fighter = { is_alive = no }
+	}
 }

@@ -8,7 +8,7 @@
 # cc_battle and cc_step make sure that every call counts once. Armies, regiments and characters are given by their
 # position in the lists from cc_mp_prepare.
 # Order of the calls: armies, regiments, armies with a loss of 0, regiments again, end of the battle, injuries, deaths,
-# finish.
+# finish. A siege has no end of the battle. It has cc_mp_siege after the deaths instead.
 
 cc_mp_prepare = {
 	scope = character
@@ -18,6 +18,77 @@ cc_mp_prepare = {
 		if = {
 			limit = { cc_mp_can_fight_trigger = yes }
 			cc_mp_prepare_effect = yes
+		}
+	}
+}
+
+# The same for a siege (gui/shared/cc_mp_siege.gui). cc_army: the army that leads it. Script can't reach the siege itself.
+cc_mp_prepare_siege = {
+	scope = character
+	saved_scopes = { cc_province cc_army }
+	is_valid = { cc_mp_can_fight_siege_trigger = yes }
+	effect = {
+		if = {
+			limit = { cc_mp_can_fight_siege_trigger = yes }
+			cc_mp_prepare_siege_effect = yes
+		}
+	}
+}
+
+# Only for the button: valid if the holding was already taken in a Total War battle.
+cc_mp_siege_taken = {
+	scope = character
+	saved_scopes = { cc_province }
+	is_valid = {
+		scope:cc_province ?= {
+			has_variable = cc_mp_siege_result
+			var:cc_mp_siege_result = 1
+		}
+	}
+}
+
+# Only for the button: valid if CK3 still has to apply the last assault on this holding.
+cc_mp_siege_wait = {
+	scope = character
+	saved_scopes = { cc_province }
+	is_valid = {
+		scope:cc_province ?= {
+			has_variable = cc_mp_siege_result
+			var:cc_mp_siege_result = 2
+		}
+	}
+}
+
+# Called by gui/custom_gui/cc_mp_loaded.gui after a game was loaded, by every player. Only the first call counts.
+cc_mp_siege_loaded = {
+	scope = character
+	is_valid = {
+		has_global_variable_list = cc_mp_siege_results
+		any_in_global_list = {
+			variable = cc_mp_siege_results
+			NOT = { has_variable = cc_mp_siege_loaded }
+		}
+	}
+	effect = {
+		every_in_global_list = {
+			variable = cc_mp_siege_results
+			limit = {
+				NOT = { has_variable = cc_mp_siege_loaded }
+			}
+			cc_mp_siege_loaded_effect = yes
+		}
+	}
+}
+
+# Only for the button: valid if the last assault has left more defenders than the besiegers have men. Until CK3 knows about the
+# losses of the garrison, its own rule uses the old number.
+cc_mp_siege_too_few = {
+	scope = character
+	saved_scopes = { cc_province }
+	is_valid = {
+		scope:cc_province ?= {
+			has_variable = cc_mp_garrison
+			cc_mp_siege_men_value <= var:cc_mp_garrison
 		}
 	}
 }
@@ -177,6 +248,45 @@ cc_mp_death = {
 	}
 }
 
+# cc_progress: how many days of normal progress the siege moves forward at once, 0 = none.
+# cc_captured: 1 = the holding was taken in the Total War battle
+# cc_garrison: men left in the garrison. cc_garrison_now, cc_garrison_max: what it has in CK3, and its maximum there
+# cc_walls: the walls after the battle, 0 = intact, 1 = small breach, 2 = large breach
+# cc_dead: men the loser has lost. cc_score: war score for the defender after a lost assault, 0 = none
+# Comes after the deaths, because the bonus has to be on the commander who leads the siege from now on.
+cc_mp_siege = {
+	scope = character
+	saved_scopes = { cc_battle cc_step cc_progress cc_captured cc_garrison cc_garrison_now cc_garrison_max cc_walls cc_dead cc_score }
+	effect = {
+		if = {
+			limit = { cc_mp_is_next_step_trigger = yes }
+			change_global_variable = { name = cc_mp_step add = 1 }
+			if = {
+				limit = { scope:cc_progress > 0 }
+				if = {
+					limit = { scope:cc_captured = 0 }
+					cc_mp_reduce_garrison_effect = yes
+				}
+				cc_mp_open_siege_result_effect = yes
+			}
+			if = {
+				limit = {
+					scope:cc_captured = 0
+					scope:cc_walls > 0
+				}
+				cc_mp_damage_walls_effect = yes
+			}
+			if = {
+				limit = {
+					scope:cc_captured = 0
+					scope:cc_score > 0
+				}
+				cc_mp_score_assault_effect = yes
+			}
+		}
+	}
+}
+
 cc_mp_finish = {
 	scope = character
 	saved_scopes = { cc_battle cc_step }
@@ -194,7 +304,7 @@ cc_mp_cancel = {
 	is_valid = {
 		exists = global_var:cc_mp_fighter
 		OR = {
-			global_var:cc_mp_fighter = root
+			cc_mp_is_fighter_trigger = yes
 			global_var:cc_mp_fighter = { is_ai = yes }
 		}
 	}
@@ -203,7 +313,7 @@ cc_mp_cancel = {
 			limit = {
 				exists = global_var:cc_mp_fighter
 				OR = {
-					global_var:cc_mp_fighter = root
+					cc_mp_is_fighter_trigger = yes
 					global_var:cc_mp_fighter = { is_ai = yes }
 				}
 			}

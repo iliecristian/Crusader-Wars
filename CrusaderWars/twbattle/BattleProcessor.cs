@@ -1362,7 +1362,7 @@ namespace CrusaderWars.twbattle
                     if (MultiplayerBattle.IsActive)
                     {
                         // CK3 is still running, so the result goes into the running game. CK3 calculates the war score itself.
-                        await MultiplayerBattle.ApplyResult(form, attacker_armies, defender_armies, BattleResult.IsAttackerVictorious, token);
+                        await MultiplayerBattle.ApplyResult(form, attacker_armies, defender_armies, BattleResult.IsAttackerVictorious, path_log_attila, token);
                         if (token.IsCancellationRequested) return false; // The battle can be continued
                         if (!MultiplayerBattle.WasCancelled) ShowPostBattleReport(form, attacker_armies, defender_armies, winner);
                         Data.Reset();
