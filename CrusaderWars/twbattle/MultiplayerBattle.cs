@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using CrusaderWars.client;
+using CrusaderWars.data.battle_results;
 using CrusaderWars.data.save_file;
 
 namespace CrusaderWars.twbattle
@@ -37,6 +38,11 @@ namespace CrusaderWars.twbattle
         private static int _battle;
         private static DateTime _exportTime;
         private static string _resultPath = string.Empty;
+        private static double _dailySiegeProgress;
+        private static int _garrison; // What CK3 has, also if the last assault left fewer
+        private static int _maxGarrison;
+        private static int _wallDamage; // Position in WallStates
+        private static readonly string[] WallStates = { "Intact", "SmallBreach", "LargeBreach" };
         // IDs in the order of the mod's lists. The script buttons take positions, because scripts can't look up an ID.
         private static List<string> _armies = new List<string>();
         private static List<string> _regiments = new List<string>();
@@ -55,6 +61,20 @@ namespace CrusaderWars.twbattle
 
             _battle = int.Parse(match.Groups[1].Value);
             _exportTime = DateTime.Now;
+            Match dailyProgress = Regex.Match(lastBattle, @"SiegeDailyProgress:(-?\d+)"); // Times 1000. Only in sieges
+            _dailySiegeProgress = dailyProgress.Success ? int.Parse(dailyProgress.Groups[1].Value) / 1000.0 : 0;
+            _garrison = ReadNumber(lastBattle, "GarrisonSize");
+            _maxGarrison = Math.Max(_garrison, ReadNumber(lastBattle, "GarrisonMax"));
+            int garrisonLeft = ReadNumber(lastBattle, "GarrisonLeft");
+            // CK3 follows once a month, and has too few men if something else lowers the maximum of the garrison in the meantime.
+            if (garrisonLeft > 0 && garrisonLeft != _garrison)
+            {
+                Program.Logger.Debug($"Garrison: {garrisonLeft} men are left from the last assault, CK3 still has {_garrison}.");
+                lastBattle = Regex.Replace(lastBattle, @"GarrisonSize:\s*\d+", $"GarrisonSize:{garrisonLeft}");
+            }
+            // CK3 doesn't know what the last assault did to the walls. WallsState is its own state: 1 to 3, in every language.
+            _wallDamage = Math.Clamp(Math.Max(ReadNumber(lastBattle, "WallsState") - 1, ReadNumber(lastBattle, "WallsLeft")), 0, 2);
+            lastBattle = Regex.Replace(lastBattle, @"\bWalls:[^\r\n]*", $"Walls: {WallStates[_wallDamage]}");
             Program.Logger.Debug($"Multiplayer battle {_battle}. CK3 stays open.");
 
             _resultPath = LandedTitles.FindModFile(ResultFile)
@@ -62,6 +82,12 @@ namespace CrusaderWars.twbattle
             if (IsResult(File.ReadAllText(_resultPath))) RemoveResult();
             else File.Copy(_resultPath, EmptyResultCopy, true);
             return lastBattle;
+        }
+
+        private static int ReadNumber(string log, string name)
+        {
+            Match match = Regex.Match(log, name + @":\s*(\d+)");
+            return match.Success ? int.Parse(match.Groups[1].Value) : 0;
         }
 
         /// <summary>File name of the active CK3 mod with the multiplayer files, or null. It can have any name, for example a Workshop copy.</summary>
@@ -173,19 +199,20 @@ namespace CrusaderWars.twbattle
             Program.Logger.Debug($"Multiplayer save: battle {savedBattle}, {_armies.Count} armies, {_regiments.Count} men-at-arms regiments, {_characters.Count} characters.");
             if (savedBattle != _battle)
                 throw new InvalidDataException($"The save belongs to multiplayer battle {savedBattle}, not to battle {_battle}.");
-            string? missing = attackers.Concat(defenders).Select(army => army.ID).FirstOrDefault(id => !_armies.Contains(id));
+            // The garrison is no army in CK3.
+            string? missing = attackers.Concat(defenders).Where(army => !army.IsGarrison()).Select(army => army.ID).FirstOrDefault(id => !_armies.Contains(id));
             if (missing != null)
                 throw new InvalidDataException($"Army {missing} is missing in the multiplayer data of the save.");
         }
 
         /// <summary>Hands the result over to CK3 and waits until CK3 has applied it.</summary>
-        public static async Task ApplyResult(HomePage form, List<Army> attackers, List<Army> defenders, bool attackerWon, CancellationToken token)
+        public static async Task ApplyResult(HomePage form, List<Army> attackers, List<Army> defenders, bool attackerWon, string attilaLog, CancellationToken token)
         {
             // Happens after "Continue battle" without restarting Attila. Would look like a battle without losses.
             if (!attackers.Concat(defenders).Any(army => army.CasualitiesReports.Any()))
                 throw new InvalidDataException("None of the units in Attila's result belongs to this battle.");
 
-            string result = CreateResult(attackers, defenders, attackerWon);
+            string result = CreateResult(attackers, defenders, attackerWon, attilaLog);
             Program.Logger.Debug($"Result of multiplayer battle {_battle}:\n{result}");
 
             form.infoLabel.Text = LocalizationService.GetString("MultiplayerApplyingResult");
@@ -233,7 +260,7 @@ namespace CrusaderWars.twbattle
             RemoveResult();
         }
 
-        private static string CreateResult(List<Army> attackers, List<Army> defenders, bool attackerWon)
+        private static string CreateResult(List<Army> attackers, List<Army> defenders, bool attackerWon, string attilaLog)
         {
             var calls = new List<(string name, string values)>();
             var injuries = new List<(string name, string values)>();
@@ -241,7 +268,8 @@ namespace CrusaderWars.twbattle
             int loserDead = 0;
             int loserLeft = 0;
 
-            foreach (Army army in attackers.Concat(defenders))
+            // The garrison isn't in these lists. Its losses are in the result of the siege.
+            foreach (Army army in attackers.Concat(defenders).Where(army => !army.IsGarrison()))
             {
                 bool isAttacker = army.CombatSide == "attacker";
                 bool hasLost = isAttacker != attackerWon;
@@ -299,9 +327,12 @@ namespace CrusaderWars.twbattle
                 }
             }
 
-            calls.Add(("cc_mp_end_battle", $"cc_winner={(attackerWon ? 1 : 2)} cc_dead={loserDead} cc_wiped_out={(loserLeft == 0 ? 1 : 0)}"));
+            if (!BattleState.IsSiegeBattle)
+                calls.Add(("cc_mp_end_battle", $"cc_winner={(attackerWon ? 1 : 2)} cc_dead={loserDead} cc_wiped_out={(loserLeft == 0 ? 1 : 0)}"));
             calls.AddRange(injuries.Distinct());
             calls.AddRange(deaths.Distinct());
+            if (BattleState.IsSiegeBattle)
+                calls.Add(("cc_mp_siege", GetSiegeResult(attackers, defenders, attackerWon, loserDead, attilaLog)));
             calls.Add(("cc_mp_finish", ""));
             // A position of 0 means that the mod doesn't know the regiment or character. CK3 can't apply such a call.
             foreach (var call in calls.Where(x => x.values.StartsWith("cc_index=0 ") || x.values == "cc_index=0").ToList())
@@ -313,11 +344,60 @@ namespace CrusaderWars.twbattle
         }
 
         /// <summary>
+        /// How far the siege moves forward, in days of normal progress. As in single-player: a captured holding falls at
+        /// once, otherwise the siege gains the share of the garrison that was killed.
+        /// The garrison keeps the share of its men who survived, and the walls keep their damage, for the next assault. CK3
+        /// can't change either in a running game, so the mod remembers them.
+        /// A lost assault gives the defender the same war score as in single-player.
+        /// </summary>
+        private static string GetSiegeResult(List<Army> attackers, List<Army> defenders, bool attackerWon, int loserDead, string attilaLog)
+        {
+            var (outcome, damage) = BattleResultReader.GetSiegeOutcome(attilaLog, "attacker", "defender");
+            bool isCaptured = attackerWon || outcome == "Settlement Captured";
+            // As in single-player: an attacked wall gets one level worse, a destroyed one at least two
+            int wallDamage = Math.Min(2, _wallDamage + (damage == "Breached" ? 2 : damage == "Damaged" ? 1 : 0));
+            double needed = 100 + Sieges.GetFortLevel() * 75;
+            double remaining = Math.Max(0, needed - Sieges.GetSiegeProgress());
+            double daily = Math.Max(0.05, _dailySiegeProgress); // 0 if the army was too small to make progress
+
+            var (starting, alive) = GetSurvivors(defenders.Where(army => army.IsGarrison()));
+            double killed = starting > 0 ? (double)(starting - alive) / starting : 0;
+
+            double warScore = 0;
+            if (!isCaptured && loserDead > 0)
+            {
+                var (attackersStarting, attackersAlive) = GetSurvivors(attackers);
+                double attackersKilled = attackersStarting > 0 ? (double)(attackersStarting - attackersAlive) / attackersStarting : 0;
+                warScore = BattleResult.CalculateWarScore(attackersKilled, killed, attackers);
+            }
+
+            // The day counts less than daily if the army has lost many men, so a capture gets far more than it needs.
+            double progress = isCaptured ? remaining / daily * 5 + 1000 : killed * remaining / daily;
+            // CK3 never has fewer than 25 men in a garrison
+            int garrisonLeft = Math.Max(25, (int)Math.Round(Sieges.GetGarrisonSize() * (1 - killed)));
+            Program.Logger.Debug($"Siege: captured={isCaptured}, garrison killed={killed:P0} ({starting - alive} of {starting}), progress {Sieges.GetSiegeProgress()} of {needed}, {daily} per day, moves forward {progress:F2} days. Garrison for CK3: {garrisonLeft} of {_maxGarrison}. War score for the defender: {warScore:F2}.");
+            return $"cc_progress={progress.ToString("0.###", CultureInfo.InvariantCulture)} cc_captured={(isCaptured ? 1 : 0)} cc_garrison={garrisonLeft} cc_garrison_now={_garrison} cc_garrison_max={_maxGarrison} cc_walls={wallDamage} cc_dead={loserDead} cc_score={warScore.ToString("0.###", CultureInfo.InvariantCulture)}";
+        }
+
+        /// <summary>
         /// Men left after the battle: the share of the men who survived in all Attila units of these regiments. A big
         /// regiment is split into several units, and levies are mixed.
         /// Regiments that were not in the battle (no unit found for them, or siege engines switched off) keep their men.
         /// </summary>
         private static int GetMenLeft(Army army, List<Regiment> regiments, IEnumerable<UnitCasualitiesReport> reports)
+        {
+            var (starting, alive) = GetSurvivors(army, reports);
+            if (starting == 0) return regiments.Sum(x => x.SoldiersInSave);
+            return (int)Math.Round(regiments.Sum(x => x.SoldiersAtStart) * (double)alive / starting);
+        }
+
+        private static (int starting, int alive) GetSurvivors(IEnumerable<Army> armies)
+        {
+            var survivors = armies.Select(army => GetSurvivors(army, army.CasualitiesReports)).ToList();
+            return (survivors.Sum(x => x.starting), survivors.Sum(x => x.alive));
+        }
+
+        private static (int starting, int alive) GetSurvivors(Army army, IEnumerable<UnitCasualitiesReport> reports)
         {
             int starting = 0;
             int alive = 0;
@@ -332,8 +412,7 @@ namespace CrusaderWars.twbattle
                 starting += unitStarting;
                 alive += Math.Min(unitStarting, (int)Math.Round(unitAlive * ModOptions.GetBattleScale() / 100.0));
             }
-            if (starting == 0) return regiments.Sum(x => x.SoldiersInSave);
-            return (int)Math.Round(regiments.Sum(x => x.SoldiersAtStart) * (double)alive / starting);
+            return (starting, alive);
         }
 
         private static IEnumerable<(string id, bool isSlain, int wound, bool isPrisoner)> GetFallenCharacters(Army army, bool hasLost)

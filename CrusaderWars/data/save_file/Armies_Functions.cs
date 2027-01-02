@@ -846,6 +846,7 @@ namespace CrusaderWars.data.save_file
         #region SEARCH HELPERS
         internal static (bool searchStarted, bool isKnight, bool isMainCommander, bool isCommander, bool isOwner, Army? searchingArmy, Knight? knight) SearchCharacters(string character_id, List<Army> armies)
         {
+            Army? ownedArmy = null;
             foreach (var army in armies)
             {
                 bool isOwner = army.Owner?.GetID() == character_id;
@@ -874,12 +875,11 @@ namespace CrusaderWars.data.save_file
                     }
                 }
 
-                // Check Owner only (if not a commander or knight in this army)
-                if (isOwner)
-                {
-                    return (true, false, false, false, true, army, null);
-                }
+                // An owner can command another one of their armies, so look through all of them first
+                if (isOwner) ownedArmy ??= army;
             }
+
+            if (ownedArmy != null) return (true, false, false, false, true, ownedArmy, null);
 
             return (false, false, false, false, false, null, null);
         }

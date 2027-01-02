@@ -526,9 +526,11 @@ window = {
 					###   ---Added Crusader Conflicts Play Siege Battle Control1---     ###
 					###      Enabled for player character only lead army     ###
 					############################################################
+					# Multiplayer: gui/shared/cc_mp_siege.gui
+					cc_mp_siege_button = {  }
 					widget = {
 						name = siege_battle_button_stack
-						visible = "[Not( GameIsMultiplayer )]" # Multiplayer battles are field battles only so far
+						visible = "[Not( GameIsMultiplayer )]"
 						size = { 50 50 }
 						button = {
 							name = Siege_Battle_Disabled

@@ -4,3 +4,52 @@ cc_mp_next_step_value = {
 	value = global_var:cc_mp_step
 	add = 1
 }
+
+# Scope = province: all men who besiege it
+cc_mp_siege_men_value = {
+	value = 0
+	every_army_in_location = {
+		limit = { is_army_in_siege = yes }
+		add = army_size
+	}
+}
+
+# For cc_mp_score_assault_effect: how many men have to fall for the war score scope:cc_score.
+# Measured: war score = 3 x scale x men who fell / men of everyone on the losing side of the war
+cc_mp_score_men_value = {
+	value = 0
+	if = {
+		limit = {
+			scope:cc_score_war = { is_attacker = scope:cc_score_loser }
+		}
+		scope:cc_score_war = {
+			every_war_attacker = { add = cc_mp_score_strength_value }
+		}
+		divide = define:NCombat|WAR_DEFENDER_COMBAT_SCORE_SCALE
+	}
+	else = {
+		scope:cc_score_war = {
+			every_war_defender = { add = cc_mp_score_strength_value }
+		}
+		divide = define:NCombat|WAR_ATTACKER_COMBAT_SCORE_SCALE
+	}
+	multiply = scope:cc_score
+	divide = 3
+	round = yes
+	min = 1
+}
+
+# Scope = a ruler in the war. CK3 updates current_military_strength only later, so the men who fell in the assault are
+# taken off here. It also leaves out special troops, for example those from events, so the men in the field are the least.
+# CK3 counts a bit more for them, and the war score gets lower than wanted, never higher.
+cc_mp_score_strength_value = {
+	value = current_military_strength
+	if = {
+		limit = { this = scope:cc_score_loser }
+		subtract = scope:cc_dead
+	}
+	min = {
+		value = 0
+		every_army = { add = army_size }
+	}
+}

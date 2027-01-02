@@ -1,0 +1,19 @@
+﻿# CK3 makes this widget when a game is loaded. Script has no other way to notice that, and the result of a siege battle
+# needs it: see cc_mp_siege_loaded_effect in common/scripted_effects/cc_mp_effects.txt
+widget = {
+	name = "cc_mp_loaded"
+	size = { 1 1 }
+
+	state = {
+		name = cc_mp_check_loaded
+		trigger_on_create = yes
+		duration = 1 # right after loading it can be too early
+		on_finish = "[PdxGuiTriggerAllAnimations( Select_CString( GetScriptedGui( 'cc_mp_siege_loaded' ).IsValid( GuiScope.SetRoot( GetPlayer.MakeScope ).End ), 'cc_mp_report_loaded', 'cc_mp_stay_quiet' ) )]"
+	}
+
+	state = {
+		name = cc_mp_report_loaded
+		duration = 0.1
+		on_start = "[GetScriptedGui( 'cc_mp_siege_loaded' ).Execute( GuiScope.SetRoot( GetPlayer.MakeScope ).End )]"
+	}
+}

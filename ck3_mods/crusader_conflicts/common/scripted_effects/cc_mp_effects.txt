@@ -3,15 +3,7 @@
 # Root = the player who fights. scope:cc_combat = the battle.
 # The lists are saved with their IDs and in order, so the app can tell each army, regiment and character by its position.
 cc_mp_prepare_effect = {
-	if = {
-		limit = { NOT = { has_global_variable = cc_mp_battle } }
-		set_global_variable = { name = cc_mp_battle value = 0 }
-	}
-	change_global_variable = { name = cc_mp_battle add = 1 }
-	set_global_variable = { name = cc_mp_step value = 0 }
-	clear_global_variable_list = cc_mp_armies
-	clear_global_variable_list = cc_mp_regiments
-	clear_global_variable_list = cc_mp_characters
+	cc_mp_new_battle_effect = yes
 	scope:cc_combat = {
 		set_global_variable = { name = cc_mp_combat value = this }
 		combat_attacker = {
@@ -24,6 +16,52 @@ cc_mp_prepare_effect = {
 		}
 	}
 	set_global_variable = { name = cc_mp_fighter value = root }
+}
+
+# Root = the player who fights. scope:cc_province = the besieged province, scope:cc_army = the army that leads the siege.
+cc_mp_prepare_siege_effect = {
+	cc_mp_new_battle_effect = yes
+	set_global_variable = { name = cc_mp_siege_army value = scope:cc_army }
+	set_global_variable = { name = cc_mp_siege_province value = scope:cc_province }
+	scope:cc_army.army_owner = { set_global_variable = { name = cc_mp_attacker value = this } }
+	scope:cc_province.barony.barony_controller = { set_global_variable = { name = cc_mp_defender value = this } }
+	# The app also takes armies of the fighter and of the besieger that stand there without taking part in the siege.
+	scope:cc_province = {
+		every_army_in_location = {
+			limit = {
+				OR = {
+					is_army_in_siege = yes
+					army_owner = root
+					army_owner = scope:cc_army.army_owner
+				}
+			}
+			save_temporary_scope_as = cc_listed_army
+			add_to_global_variable_list = { name = cc_mp_armies target = this }
+			every_army_maa_regiment = {
+				add_to_global_variable_list = { name = cc_mp_regiments target = this }
+			}
+			army_commander ?= { cc_mp_add_character_effect = yes }
+			army_owner = {
+				every_knight = {
+					limit = { knight_army ?= scope:cc_listed_army }
+					cc_mp_add_character_effect = yes
+				}
+			}
+		}
+	}
+	set_global_variable = { name = cc_mp_fighter value = root }
+}
+
+cc_mp_new_battle_effect = {
+	if = {
+		limit = { NOT = { has_global_variable = cc_mp_battle } }
+		set_global_variable = { name = cc_mp_battle value = 0 }
+	}
+	change_global_variable = { name = cc_mp_battle add = 1 }
+	set_global_variable = { name = cc_mp_step value = 0 }
+	clear_global_variable_list = cc_mp_armies
+	clear_global_variable_list = cc_mp_regiments
+	clear_global_variable_list = cc_mp_characters
 }
 
 cc_mp_prepare_side_effect = {
@@ -117,6 +155,506 @@ cc_mp_score_losses_effect = {
 	}
 }
 
+# CK3 has no effect that kills men of a garrison. But the garrison never has more men than its maximum, and during a siege
+# it doesn't refill. So the maximum goes down until the siege is over.
+# - CK3 only notices that on one fixed day of the month. Until then, the province remembers the survivors, and the siege
+#   button sends that number to the app.
+# - A holding with an incomplete garrison needs less progress to fall. The siege already got progress for the men who fell, so
+#   the maximum has to stay down during the whole siege.
+# scope:cc_garrison = men left in the garrison. scope:cc_garrison_max = its maximum in CK3
+cc_mp_reduce_garrison_effect = {
+	global_var:cc_mp_siege_province ?= {
+		set_variable = { name = cc_mp_garrison value = scope:cc_garrison }
+		# At a second assault, CK3's maximum is the lowered one
+		if = {
+			limit = { NOT = { has_variable = cc_mp_garrison_max } }
+			set_variable = { name = cc_mp_garrison_max value = scope:cc_garrison_max }
+		}
+		if = {
+			limit = {
+				NOT = { is_target_in_global_variable_list = { name = cc_mp_garrisons target = this } }
+			}
+			add_to_global_variable_list = { name = cc_mp_garrisons target = this }
+		}
+		# The modifiers on a garrison are added up and count for the garrison from the buildings, so the losses are a share
+		# of that.
+		if = {
+			limit = { building_max_garrison > 0 }
+			save_scope_value_as = {
+				name = cc_garrison_share
+				value = {
+					value = var:cc_mp_garrison_max
+					subtract = var:cc_mp_garrison
+					divide = building_max_garrison
+				}
+			}
+			# A second one wouldn't replace the first
+			if = {
+				limit = { has_province_modifier = cc_mp_siege_garrison_losses_modifier }
+				remove_province_modifier = cc_mp_siege_garrison_losses_modifier
+			}
+			add_province_modifier = { modifier = cc_mp_siege_garrison_losses_modifier }
+		}
+	}
+}
+
+# War score for the defender after a lost assault. CK3 has no effect for that and only counts battles in the field. So two
+# small armies meet in a quiet province nearby, and the one of the besieger is wiped out.
+# Not with force_win: CK3 counts such a battle again on the next day, with all its consequences. With set_winner, it ends
+# once, on the next day.
+# scope:cc_score = the war score, scope:cc_dead = men who fell in the assault
+cc_mp_score_assault_effect = {
+	global_var:cc_mp_siege_province ?= {
+		save_scope_as = cc_province
+		barony.barony_controller = { save_scope_as = cc_score_winner }
+		county = {
+			every_county_province = {
+				limit = { cc_mp_is_quiet_province_trigger = yes }
+				save_scope_as = cc_place
+			}
+		}
+		if = {
+			limit = { NOT = { exists = scope:cc_place } }
+			every_neighboring_province = {
+				limit = { cc_mp_is_quiet_province_trigger = yes }
+				save_scope_as = cc_place
+			}
+		}
+		if = {
+			limit = { NOT = { exists = scope:cc_place } }
+			every_neighboring_province = {
+				every_neighboring_province = {
+					limit = { cc_mp_is_quiet_province_trigger = yes }
+					save_scope_as = cc_place
+				}
+			}
+		}
+	}
+	global_var:cc_mp_siege_army ?= {
+		army_owner = {
+			save_scope_as = cc_score_loser
+			random_character_war = {
+				limit = { is_participant = scope:cc_score_winner }
+				save_scope_as = cc_score_war
+			}
+		}
+	}
+	if = {
+		limit = {
+			exists = scope:cc_place
+			exists = scope:cc_score_war
+		}
+		scope:cc_score_winner = {
+			spawn_army = {
+				men_at_arms = { type = light_footmen men = 10 }
+				location = scope:cc_place
+				war = scope:cc_score_war
+				inheritable = no
+				uses_supply = no
+				name = cc_mp_losses_army
+				save_scope_as = cc_score_winners
+			}
+		}
+		scope:cc_score_loser = {
+			spawn_army = {
+				levies = cc_mp_score_men_value
+				location = scope:cc_place
+				war = scope:cc_score_war
+				inheritable = no
+				uses_supply = no
+				name = cc_mp_losses_army
+				save_scope_as = cc_score_losers
+			}
+		}
+		if = {
+			limit = {
+				scope:cc_score_losers ?= { is_army_in_combat = yes }
+			}
+			scope:cc_score_losers = {
+				involved_combat_side = {
+					set_disallowed_retreat = yes
+					set_skip_pursuit = yes
+					enemy_side = { set_winner = yes }
+				}
+			}
+		}
+		else = {
+			# Not expected, see cc_mp_score_losses_effect
+			scope:cc_score_losers ?= { deplete_army_by_percentage = 0.9999 }
+		}
+		if = {
+			limit = { exists = scope:cc_score_winners }
+			scope:cc_place = {
+				set_variable = { name = cc_mp_score_battle value = yes days = 3 }
+				cc_mp_remember_siege_guards_effect = { ARMY = scope:cc_score_winners }
+				trigger_event = {
+					on_action = cc_mp_score_battle_over
+					days = 2
+				}
+			}
+		}
+	}
+}
+
+# CK3 has no effect that breaks the walls of a holding. So the province remembers them for the next assault, and CK3 still
+# shows them as they were. scope:cc_walls = 1: small breach, 2: large breach
+cc_mp_damage_walls_effect = {
+	global_var:cc_mp_siege_province ?= {
+		set_variable = { name = cc_mp_walls value = scope:cc_walls }
+		if = {
+			limit = {
+				NOT = { is_target_in_global_variable_list = { name = cc_mp_garrisons target = this } }
+			}
+			add_to_global_variable_list = { name = cc_mp_garrisons target = this }
+		}
+	}
+}
+
+# When a siege is over, the maximum goes up again, and CK3 refills the garrison month by month. The walls are repaired.
+cc_mp_restore_garrisons_effect = {
+	every_in_global_list = {
+		variable = cc_mp_garrisons
+		limit = {
+			NOT = {
+				any_army_in_location = {
+					OR = {
+						is_army_in_siege = yes
+						is_army_in_combat = yes # a relief army
+					}
+				}
+			}
+		}
+		if = {
+			limit = { has_province_modifier = cc_mp_siege_garrison_losses_modifier }
+			remove_province_modifier = cc_mp_siege_garrison_losses_modifier
+		}
+		remove_variable = cc_mp_garrison
+		remove_variable = cc_mp_garrison_max
+		remove_variable = cc_mp_walls
+		add_to_temporary_list = cc_done_garrisons
+	}
+	every_in_list = {
+		list = cc_done_garrisons
+		remove_list_global_variable = { name = cc_mp_garrisons target = this }
+	}
+}
+
+# The result of a siege battle. CK3 has no effect that changes the progress of a siege or occupies a holding. But
+# siege_morale_loss on the commander of the army that leads the siege makes every day count that many times more. So the
+# commander gets it until CK3 has counted it once, or until the holding has fallen.
+# That takes a day or two, and a lot can happen in that time. So the province remembers the result, and
+# cc_mp_siege_day_effect looks after it every day:
+# - In a field battle the siege stands still. The result waits until it is over.
+# - If the army leaves or has to retreat, the siege is over in CK3, and the result is lost.
+# - If someone else takes command, they get the bonus.
+# The bonus has to be gone afterwards, or the commander would also take the next castle at once. A time limit on the
+# modifier doesn't work for that: CK3 went on using the bonus in some cases.
+#
+# Variables of the province:
+# cc_mp_siege_result = 1: the holding was taken, 2: the siege moves forward
+# cc_mp_siege_progress = days of progress, cc_mp_siege_men = men the garrison has in CK3
+# cc_mp_siege_leader = the army that leads the siege, cc_mp_siege_owner = its owner
+# cc_mp_siege_commander = who has the bonus, cc_mp_siege_stage = 1: has it, 2: had it for a day, CK3 counts it on the next one
+# cc_mp_siege_guards = see cc_mp_add_siege_guards_effect
+#
+# scope:cc_progress, scope:cc_captured, scope:cc_garrison_now: see cc_mp_siege in common/scripted_guis/05_cc_multiplayer.txt
+cc_mp_open_siege_result_effect = {
+	global_var:cc_mp_siege_province ?= {
+		set_variable = { name = cc_mp_siege_result value = 2 }
+		if = {
+			limit = { scope:cc_captured = 1 }
+			set_variable = { name = cc_mp_siege_result value = 1 }
+		}
+		set_variable = { name = cc_mp_siege_progress value = scope:cc_progress }
+		set_variable = { name = cc_mp_siege_men value = scope:cc_garrison_now }
+		set_variable = { name = cc_mp_siege_stage value = 0 }
+		set_variable = { name = cc_mp_siege_leader value = global_var:cc_mp_siege_army }
+		set_variable = { name = cc_mp_siege_owner value = global_var:cc_mp_siege_army.army_owner }
+		if = {
+			limit = {
+				NOT = { is_target_in_global_variable_list = { name = cc_mp_siege_results target = this } }
+			}
+			add_to_global_variable_list = { name = cc_mp_siege_results target = this }
+		}
+		cc_mp_siege_day_effect = yes
+	}
+}
+
+# Scope = province with a result. Runs right after the battle and then every day.
+cc_mp_siege_day_effect = {
+	save_scope_as = cc_province
+	set_variable = { name = cc_mp_siege_running value = yes days = 3 }
+	cc_mp_find_siege_leader_effect = yes
+	if = {
+		limit = {
+			OR = {
+				is_occupied = yes
+				NOT = { cc_mp_siege_goes_on_trigger = yes }
+			}
+		}
+		cc_mp_close_siege_result_effect = yes
+	}
+	else_if = {
+		limit = {
+			var:cc_mp_siege_leader = { is_army_in_combat = yes }
+		}
+		cc_mp_pause_siege_result_effect = yes
+	}
+	# CK3 counts the bonus of a player on the first day, and the bonus of everyone else on the second day.
+	else_if = {
+		limit = {
+			var:cc_mp_siege_result = 2
+			OR = {
+				var:cc_mp_siege_stage = 2
+				AND = {
+					var:cc_mp_siege_stage = 1
+					cc_mp_siege_commander_has_bonus_trigger = yes
+					var:cc_mp_siege_commander = { is_ai = no }
+				}
+			}
+		}
+		cc_mp_close_siege_result_effect = yes
+	}
+	else_if = {
+		limit = {
+			var:cc_mp_siege_result = 2
+			var:cc_mp_siege_stage = 1
+			cc_mp_siege_commander_has_bonus_trigger = yes
+		}
+		var:cc_mp_siege_commander = { remove_all_character_modifier_instances = cc_mp_siege_progress_modifier }
+		set_variable = { name = cc_mp_siege_stage value = 2 }
+	}
+	else_if = {
+		limit = {
+			NOT = { cc_mp_siege_commander_has_bonus_trigger = yes }
+		}
+		cc_mp_pause_siege_result_effect = yes
+		cc_mp_add_siege_bonus_effect = yes
+		cc_mp_add_siege_guards_effect = yes
+	}
+	if = {
+		limit = { has_variable = cc_mp_siege_result }
+		trigger_event = {
+			on_action = cc_mp_siege_day
+			days = 1
+		}
+	}
+}
+
+# Scope = province. If the army was merged into another one, that one goes on.
+cc_mp_find_siege_leader_effect = {
+	if = {
+		limit = {
+			NOT = { cc_mp_siege_goes_on_trigger = yes }
+		}
+		every_army_in_location = {
+			limit = {
+				is_army_in_siege = yes
+				exists = army_commander
+				army_owner = scope:cc_province.var:cc_mp_siege_owner
+			}
+			save_scope_as = cc_leader
+		}
+		if = {
+			limit = { exists = scope:cc_leader }
+			set_variable = { name = cc_mp_siege_leader value = scope:cc_leader }
+		}
+	}
+	if = {
+		limit = { cc_mp_siege_goes_on_trigger = yes }
+		set_variable = { name = cc_mp_siege_owner value = var:cc_mp_siege_leader.army_owner }
+	}
+}
+
+# Scope = province
+cc_mp_add_siege_bonus_effect = {
+	save_scope_value_as = {
+		name = cc_progress
+		value = var:cc_mp_siege_progress
+	}
+	var:cc_mp_siege_leader = {
+		# The commander has fallen or was captured: the best knight of the army takes over, or else the best courtier.
+		if = {
+			limit = {
+				OR = {
+					NOT = { exists = army_commander }
+					army_commander ?= { is_imprisoned = yes }
+				}
+			}
+			save_temporary_scope_as = cc_listed_army
+			army_owner = {
+				save_temporary_scope_as = cc_army_owner
+				ordered_knight = {
+					limit = {
+						knight_army ?= scope:cc_listed_army
+						is_imprisoned = no
+						NOT = { scope:cc_listed_army.army_commander ?= this }
+					}
+					order_by = martial
+					save_scope_as = cc_new_commander
+				}
+				if = {
+					limit = { NOT = { exists = scope:cc_new_commander } }
+					ordered_courtier = {
+						limit = {
+							can_be_commander_now_trigger = { ARMY_OWNER = scope:cc_army_owner }
+							is_commanding_army = no
+						}
+						order_by = martial
+						save_scope_as = cc_new_commander
+					}
+				}
+			}
+			if = {
+				limit = { exists = scope:cc_new_commander }
+				assign_commander = scope:cc_new_commander
+			}
+		}
+		army_commander ?= {
+			save_scope_as = cc_commander
+			add_character_modifier = { modifier = cc_mp_siege_progress_modifier }
+		}
+	}
+	if = {
+		limit = { exists = scope:cc_commander }
+		set_variable = { name = cc_mp_siege_commander value = scope:cc_commander }
+		set_variable = { name = cc_mp_siege_stage value = 1 }
+	}
+}
+
+# Scope = province. A siege stands still while the garrison is bigger than the army, and CK3 still has all men of the
+# garrison. So if too few men are left, guards of the same size join the siege. They only stay until the result has arrived,
+# and they leave before a field battle.
+cc_mp_add_siege_guards_effect = {
+	if = {
+		limit = { cc_mp_siege_men_value <= var:cc_mp_siege_men }
+		var:cc_mp_siege_leader.army_owner = {
+			random_character_war = {
+				limit = { is_participant = scope:cc_province.barony.barony_controller }
+				save_scope_as = cc_war
+			}
+			if = {
+				limit = { exists = scope:cc_war }
+				spawn_army = {
+					# Men-at-arms, because script can't remove the last man of a levy
+					men_at_arms = {
+						type = light_footmen
+						men = scope:cc_province.var:cc_mp_siege_men
+					}
+					location = scope:cc_province
+					war = scope:cc_war
+					inheritable = no
+					uses_supply = no
+					name = cc_mp_siege_guards_army
+					save_scope_as = cc_guards
+				}
+			}
+		}
+		if = {
+			limit = { exists = scope:cc_guards }
+			cc_mp_remember_siege_guards_effect = { ARMY = scope:cc_guards }
+		}
+	}
+}
+
+# Scope = province. Takes the bonus and the guards away.
+cc_mp_pause_siege_result_effect = {
+	if = {
+		limit = { has_variable = cc_mp_siege_commander }
+		var:cc_mp_siege_commander ?= { remove_all_character_modifier_instances = cc_mp_siege_progress_modifier }
+		remove_variable = cc_mp_siege_commander
+	}
+	cc_mp_remove_siege_guards_effect = yes
+	set_variable = { name = cc_mp_siege_stage value = 0 }
+}
+
+# Scope = province
+cc_mp_remember_siege_guards_effect = {
+	save_temporary_scope_as = cc_guarded_province
+	set_variable = { name = cc_mp_siege_guards value = $ARMY$ }
+	# A list of its own, because a player can merge the guards into another army
+	$ARMY$ = {
+		every_army_maa_regiment = {
+			save_temporary_scope_as = cc_regiment
+			scope:cc_guarded_province = {
+				add_to_variable_list = { name = cc_mp_siege_guard_regiments target = scope:cc_regiment }
+			}
+		}
+	}
+}
+
+# Scope = province
+cc_mp_remove_siege_guards_effect = {
+	if = {
+		limit = { has_variable = cc_mp_siege_guards }
+		every_in_list = {
+			variable = cc_mp_siege_guard_regiments
+			change_maa_troops_count = {
+				value = 0
+				subtract = maa_current_troops_count
+			}
+		}
+		# CK3 only updates the size of an army when it loses men. An army without men is gone the next day.
+		var:cc_mp_siege_guards ?= { deplete_army_by_percentage = 0.5 }
+		clear_variable_list = cc_mp_siege_guard_regiments
+		remove_variable = cc_mp_siege_guards
+	}
+}
+
+# Scope = province
+cc_mp_close_siege_result_effect = {
+	cc_mp_pause_siege_result_effect = yes
+	remove_variable = cc_mp_siege_result
+	remove_variable = cc_mp_siege_progress
+	remove_variable = cc_mp_siege_men
+	remove_variable = cc_mp_siege_leader
+	remove_variable = cc_mp_siege_owner
+	remove_variable = cc_mp_siege_stage
+	remove_variable = cc_mp_siege_running
+	remove_list_global_variable = { name = cc_mp_siege_results target = this }
+}
+
+# Scope = province with a result. CK3 works out the modifiers of a character who isn't a player once a day, after the
+# sieges. So a bonus counts on the second day, also if it is gone by then. But loading a game works out all modifiers at once:
+# - A bonus that was there when the game was saved counts on the next day. If it stayed until then, it would count twice.
+# - A bonus that was already taken away is lost, and has to be given again.
+# A holding that was taken keeps the bonus until it falls, so loading changes nothing there.
+cc_mp_siege_loaded_effect = {
+	set_variable = { name = cc_mp_siege_loaded value = yes days = 1 }
+	if = {
+		limit = {
+			var:cc_mp_siege_result = 2
+			var:cc_mp_siege_stage = 1
+			has_variable = cc_mp_siege_commander
+			var:cc_mp_siege_commander = { is_ai = yes }
+		}
+		var:cc_mp_siege_commander = { remove_all_character_modifier_instances = cc_mp_siege_progress_modifier }
+		set_variable = { name = cc_mp_siege_stage value = 2 }
+	}
+	else_if = {
+		limit = {
+			var:cc_mp_siege_result = 2
+			var:cc_mp_siege_stage = 2
+		}
+		cc_mp_pause_siege_result_effect = yes
+	}
+}
+
+# In case a daily check gets lost: this one starts it again.
+cc_mp_restart_siege_results_effect = {
+	every_in_global_list = {
+		variable = cc_mp_siege_results
+		limit = {
+			NOT = { has_variable = cc_mp_siege_running }
+		}
+		add_to_temporary_list = cc_stopped_results
+	}
+	every_in_list = {
+		list = cc_stopped_results
+		cc_mp_siege_day_effect = yes
+	}
+}
+
 # Scope = character. scope:cc_wound: 1 to 3 = wounded, 4 = maimed, 5 = one-legged, 6 = one-eyed, 7 = disfigured.
 # A character who was already wounded gets the worst wound instead, as in single-player.
 cc_mp_wound_effect = {
@@ -159,6 +697,8 @@ cc_mp_finish_effect = {
 	remove_global_variable = cc_mp_combat
 	remove_global_variable = cc_mp_attacker
 	remove_global_variable = cc_mp_defender
+	remove_global_variable = cc_mp_siege_army
+	remove_global_variable = cc_mp_siege_province
 	clear_global_variable_list = cc_mp_armies
 	clear_global_variable_list = cc_mp_regiments
 	clear_global_variable_list = cc_mp_characters

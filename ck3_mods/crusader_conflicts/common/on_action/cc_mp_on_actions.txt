@@ -1,0 +1,69 @@
+﻿# Multiplayer sieges: see cc_mp_open_siege_result_effect in common/scripted_effects/cc_mp_effects.txt
+
+# Called in the scope of the province, so there is no root. A character could die in the meantime.
+cc_mp_siege_day = {
+	effect = {
+		scope:cc_province ?= {
+			if = {
+				limit = { has_variable = cc_mp_siege_result }
+				cc_mp_siege_day_effect = yes
+			}
+		}
+	}
+}
+
+# The army that has won the short battle of cc_mp_score_assault_effect leaves again
+cc_mp_score_battle_over = {
+	effect = {
+		scope:cc_place ?= { cc_mp_remove_siege_guards_effect = yes }
+	}
+}
+
+on_siege_completion = {
+	on_actions = { cc_mp_siege_completed }
+}
+
+# scope:barony = the holding that has fallen
+cc_mp_siege_completed = {
+	trigger = { has_global_variable_list = cc_mp_siege_results }
+	effect = {
+		scope:barony.title_province ?= {
+			if = {
+				limit = { has_variable = cc_mp_siege_result }
+				cc_mp_close_siege_result_effect = yes
+			}
+		}
+	}
+}
+
+on_combat_start = {
+	on_actions = { cc_mp_siege_interrupted }
+}
+
+# Root = the combat. The guards must not fight in it.
+cc_mp_siege_interrupted = {
+	trigger = { has_global_variable_list = cc_mp_siege_results }
+	effect = {
+		location = {
+			if = {
+				limit = { has_variable = cc_mp_siege_result }
+				cc_mp_pause_siege_result_effect = yes
+			}
+		}
+	}
+}
+
+# CK3 calls this for every landed ruler once a quarter, so there is a call almost every day
+quarterly_playable_pulse = {
+	on_actions = { cc_mp_siege_garrisons_check cc_mp_siege_results_check }
+}
+
+cc_mp_siege_garrisons_check = {
+	trigger = { has_global_variable_list = cc_mp_garrisons }
+	effect = { cc_mp_restore_garrisons_effect = yes }
+}
+
+cc_mp_siege_results_check = {
+	trigger = { has_global_variable_list = cc_mp_siege_results }
+	effect = { cc_mp_restart_siege_results_effect = yes }
+}

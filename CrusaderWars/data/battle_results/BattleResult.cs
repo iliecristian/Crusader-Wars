@@ -1803,6 +1803,13 @@ namespace CrusaderWars.data.battle_results
             double totalWinningEnd = winningArmies.Where(a => a != null).SelectMany(a => a.CasualitiesReports ?? Enumerable.Empty<UnitCasualitiesReport>()).Sum(r => r.GetAliveAfterPursuit() != -1 ? r.GetAliveAfterPursuit() : r.GetAliveBeforePursuit());
             double winnerCasualtyRate = (totalWinningStart > 0) ? (totalWinningStart - totalWinningEnd) / totalWinningStart : 0;
 
+            return CalculateWarScore(loserCasualtyRate, winnerCasualtyRate, losingArmies);
+        }
+
+        /// <param name="loserCasualtyRate">Share of the loser's men who fell, 0 to 1</param>
+        /// <param name="winnerCasualtyRate">Share of the winner's men who fell, 0 to 1</param>
+        internal static double CalculateWarScore(double loserCasualtyRate, double winnerCasualtyRate, List<Army> losingArmies)
+        {
             // 1.2: Calculate Impact Components
             double casualtyImpact = loserCasualtyRate * 40.0;
             double victoryMarginImpact = Math.Max(0, loserCasualtyRate - winnerCasualtyRate) * 30.0;
